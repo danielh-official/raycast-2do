@@ -25,6 +25,8 @@ import {
   isCancelled,
   isRepeating,
   List as TwoDoList,
+  paceSummary,
+  projectPace,
   reopenTask,
   repeatRule,
   Task,
@@ -116,6 +118,9 @@ export function TaskItem({
     { execute: isParent && !t.completed },
   );
   const itemsDone = items.data?.filter((i) => i.completed).length ?? 0;
+  const pace = items.data ? projectPace(t, items.data) : undefined;
+  // Ring: green on pace (or no due date), orange off pace, gray before any item is done.
+  const ringColor = !pace || pace.onPace ? Color.Green : pace.finishBy ? Color.Orange : Color.SecondaryText;
   const onChange = () => {
     reloadList();
     if (isParent) items.revalidate();
@@ -253,11 +258,14 @@ export function TaskItem({
         ...(isParent && !t.completed && items.data?.length
           ? [
               {
-                icon: getProgressIcon(itemsDone / items.data.length, Color.Green),
+                icon: getProgressIcon(itemsDone / items.data.length, ringColor),
                 text: `${itemsDone}/${items.data.length}`,
-                tooltip: `${itemsDone} of ${items.data.length} items done`,
+                tooltip: `${itemsDone} of ${items.data.length} items done${pace ? ` · ${paceSummary(pace)}` : ""}`,
               },
             ]
+          : []),
+        ...(pace && !pace.onPace && pace.neededToday > 0
+          ? [{ tag: { value: `${pace.neededToday} today`, color: Color.Orange }, tooltip: paceSummary(pace) }]
           : []),
         ...(t.priority !== "none" ? [{ tag: PRIORITY_TAGS[t.priority] }] : []),
         ...dateAccessories(t),
