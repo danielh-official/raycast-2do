@@ -640,6 +640,7 @@ describe("scopeArgs", () => {
       paused_filter: "hide",
       due_on_or_before: "9999-12-31",
     });
+    expect(scopeArgs("focus:deadlines-not-later")).toEqual(scopeArgs("focus:deadlines"));
     expect(scopeArgs("paused-tag:someday")).toEqual({
       focus: "all",
       include_completed: false,

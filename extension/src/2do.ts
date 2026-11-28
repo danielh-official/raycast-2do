@@ -643,7 +643,9 @@ export function scopeArgs(scope: string) {
     const day = ymdTomorrow();
     return { focus: "all", ...base, start_on_or_after: day, start_on_or_before: day };
   }
-  if (kind === "focus" && id === "deadlines") return { focus: "all", ...base, due_on_or_before: "9999-12-31" };
+  // Deadlines (Not Later) is the same query; hiding future starts drops what hasn't started.
+  if (kind === "focus" && (id === "deadlines" || id === "deadlines-not-later"))
+    return { focus: "all", ...base, due_on_or_before: "9999-12-31" };
   // Now and Later Today query Today's focus; the UI splits with hasStarted.
   if (kind === "focus" && (id === "now" || id === "later-today")) return { focus: "today", ...base };
   return { focus: id, ...base, include_completed: id === "done" };
