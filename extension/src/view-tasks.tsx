@@ -27,7 +27,6 @@ const FOCUSES = [
 ] as const;
 
 const DATED_SCOPES = new Set(["focus:now", "focus:later-today", "focus:today", "focus:tomorrow", "focus:scheduled"]);
-const CLOCK_SCOPES = new Set(["focus:now", "focus:later-today"]);
 
 function prepareTasks(scope: string, tasks: Task[]): Task[] {
   if (DATED_SCOPES.has(scope)) return sortByStartThenDue(tasks);
@@ -64,7 +63,7 @@ export default function Command() {
     execute: countScopes.length > 0,
   });
 
-  // When a Later Today start time arrives, refresh the Now / Later split and its counts together.
+  // When a Later Today start time arrives, the task joins Now and every scope that hides future starts.
   const nextStart = counts.data?.nextStart;
   const revalidateCounts = counts.revalidate;
   const revalidateTasks = tasks.revalidate;
@@ -73,7 +72,7 @@ export default function Command() {
     const ms = nextStart.getTime() - Date.now();
     const refresh = () => {
       void revalidateCounts();
-      if (scope && CLOCK_SCOPES.has(scope)) void revalidateTasks();
+      if (scope) void revalidateTasks();
     };
     if (ms <= 0) {
       refresh();
