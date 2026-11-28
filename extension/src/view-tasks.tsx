@@ -23,9 +23,11 @@ const FOCUSES = [
   ["starred", "Starred", Icon.Star],
   ["scheduled", "Scheduled", Icon.Clock],
   ["deadlines", "Deadlines", Icon.ExclamationMark],
+  ["deadlines-not-later", "Deadlines (Not Later)", Icon.ExclamationMark],
   ["done", "Done", Icon.CheckCircle],
 ] as const;
 
+const DEADLINE_SCOPES = new Set(["focus:deadlines", "focus:deadlines-not-later"]);
 const DATED_SCOPES = new Set(["focus:now", "focus:later-today", "focus:today", "focus:tomorrow", "focus:scheduled"]);
 
 function prepareTasks(scope: string, tasks: Task[]): Task[] {
@@ -101,7 +103,7 @@ export default function Command() {
 
   const shown = scope && tasks.data ? prepareTasks(scope, tasks.data) : undefined;
   const sections: [string, Task[]][] =
-    scope === "focus:deadlines" && shown ? deadlineSections(shown) : [["", shown ?? []]];
+    scope && DEADLINE_SCOPES.has(scope) && shown ? deadlineSections(shown) : [["", shown ?? []]];
   const n = (value: string) => counts.data?.counts?.[value];
 
   return (

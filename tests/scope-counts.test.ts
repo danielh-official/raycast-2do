@@ -197,6 +197,13 @@ describe("loadScopeTasks", () => {
     expect(sent()[0][1]).toMatchObject({ focus: "starred", include_completed: false, paused_filter: "hide" });
   });
 
+  it("Deadlines (Not Later) hides deadlines that start later", async () => {
+    runAppleScript.mockResolvedValue(page);
+    const shown = await loadScopeTasks("focus:deadlines-not-later", now);
+    expect(shown.map((t) => t.task_id)).toEqual(["t1"]);
+    expect(sent()[0][1]).toMatchObject({ focus: "all", due_on_or_before: "9999-12-31" });
+  });
+
   it.each(["focus:tomorrow", "focus:scheduled", "focus:deadlines", "focus:done", "paused-tag:someday"])(
     "keeps future starts in %s",
     async (scope) => {
