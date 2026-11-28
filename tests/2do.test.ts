@@ -19,6 +19,8 @@ import {
   repeatValueError,
   repeatValues,
   saveTask,
+  paceSummary,
+  projectPace,
   scopeArgs,
   startsLater,
   sortByCompletionDateDesc,
@@ -645,6 +647,59 @@ describe("scopeArgs", () => {
       include_completed: false,
       paused_filter: "only",
     });
+  });
+});
+
+describe("projectPace", () => {
+  const now = new Date(2026, 10, 28, 15, 0);
+  const parent = { due_date: "2026-12-04", start_date: "2026-11-24" } as Task;
+  const item = (completed: boolean, completion_date?: string) => ({ completed, completion_date }) as Task;
+  const items = (done: number, left: number, doneToday = 0) => [
+    ...Array.from({ length: done - doneToday }, () => item(true, "2026-11-25T12:00:00.000Z")),
+    ...Array.from({ length: doneToday }, () => item(true, new Date(2026, 10, 28, 9).toISOString())),
+    ...Array.from({ length: left }, () => item(false)),
+  ];
+
+  it("is on pace when the average rate finishes by the due date", () => {
+    // 5 done over 5 days (Nov 24-28) = 1/day; 4 left finishes Dec 1, before Dec 4.
+    expect(projectPace(parent, items(5, 4), now)).toEqual({
+      perDay: 1,
+      finishBy: "2026-12-01",
+      onPace: true,
+      neededToday: 1,
+      due: "2026-12-04",
+    });
+  });
+
+  it("counts what's needed today to finish by the due date when off pace", () => {
+    // 1 done over 5 days = 0.2/day; 20 left takes 100 days. 7 days left (Nov 28-Dec 4): 3 today.
+    const pace = projectPace(parent, items(1, 20), now);
+    expect(pace).toMatchObject({ perDay: 0.2, onPace: false, neededToday: 3 });
+    expect(pace?.finishBy).toBe("2027-03-07");
+  });
+
+  it("subtracts items already done today", () => {
+    // 21 to go at the start of today over 7 days = 3; 2 done today leaves 1.
+    expect(projectPace(parent, items(3, 19, 2), now)?.neededToday).toBe(1);
+  });
+
+  it("needs everything left once past due, and has no finish date with nothing done", () => {
+    const pace = projectPace({ ...parent, due_date: "2026-11-27" }, items(0, 4), now);
+    expect(pace).toMatchObject({ perDay: 0, finishBy: undefined, onPace: false, neededToday: 4 });
+  });
+
+  it("falls back to the creation date and skips undated or finished parents", () => {
+    const created = { due_date: "2026-12-04", creation_date: new Date(2026, 10, 27, 10).toISOString() } as Task;
+    expect(projectPace(created, items(2, 2), now)?.perDay).toBe(1);
+    expect(projectPace({} as Task, items(1, 1), now)).toBeUndefined();
+    expect(projectPace(parent, items(2, 0), now)).toBeUndefined();
+  });
+
+  it("summarizes rate, finish date and verdict", () => {
+    expect(paceSummary(projectPace(parent, items(5, 4), now)!)).toMatch(/^1\/day · finishes .+ · on pace for .+$/);
+    expect(paceSummary(projectPace(parent, items(1, 20), now)!)).toMatch(
+      /^0\.2\/day · finishes .+ · do 3 today to finish by .+$/,
+    );
   });
 });
 

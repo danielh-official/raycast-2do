@@ -12,6 +12,7 @@ export type Task = {
   list_title: string;
   completed: boolean;
   completion_date?: string;
+  creation_date?: string;
   starred: boolean;
   priority: "none" | "low" | "medium" | "high";
   start_date?: string;
@@ -309,6 +310,59 @@ export function sortByCompletionDateDesc(tasks: Task[]): Task[] {
     const kb = b.completion_date ?? null;
     return compareKeys(ka, kb, a, b, true);
   });
+}
+
+// Pace toward a project's or checklist's due date, from its items. Undefined without a due date,
+// items, or anything left to do.
+export type Pace = {
+  perDay: number; // items done per day since the parent began (its start date, else its creation)
+  finishBy?: string; // local yyyy-MM-dd at that rate; undefined until an item is done
+  onPace: boolean; // finishBy lands on or before the due date
+  neededToday: number; // more items to check off today to stay on track for the due date
+  due: string;
+};
+
+const dayNumber = (date: string) => {
+  const [y, m, d] = date.split("-").map(Number);
+  return Date.UTC(y, m - 1, d) / 86_400_000;
+};
+const addDays = (date: string, days: number) => {
+  const [y, m, d] = date.split("-").map(Number);
+  return ymd(new Date(y, m - 1, d + days));
+};
+
+export function projectPace(parent: Task, items: Task[], now = new Date()): Pace | undefined {
+  const due = parent.due_date;
+  const left = items.filter((i) => !i.completed).length;
+  if (!due || left === 0) return;
+  const today = ymd(now);
+  const began = parent.start_date ?? (parent.creation_date ? ymd(new Date(parent.creation_date)) : today);
+  const done = items.length - left;
+  // The first day counts as a full day, so a new parent never divides by zero.
+  const perDay = done / Math.max(1, dayNumber(today) - dayNumber(began) + 1);
+  // ponytail: today counts as a working day at the average rate, whatever was already done today.
+  const finishBy = perDay > 0 ? addDays(today, Math.max(0, Math.ceil(left / perDay) - 1)) : undefined;
+  const doneToday = items.filter(
+    (i) => i.completed && i.completion_date && ymd(new Date(i.completion_date)) === today,
+  ).length;
+  const daysLeft = dayNumber(due) - dayNumber(today) + 1;
+  const quota = daysLeft > 0 ? Math.ceil((left + doneToday) / daysLeft) : left + doneToday;
+  return { perDay, finishBy, onPace: !!finishBy && finishBy <= due, neededToday: Math.max(0, quota - doneToday), due };
+}
+
+const shortDate = (date: string) =>
+  new Date(`${date}T00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+
+// "1.2/day · finishes Dec 4 · on pace for Dec 6", or the catch-up count when off pace.
+export function paceSummary(p: Pace) {
+  const rate = p.perDay > 0 ? `${+p.perDay.toFixed(p.perDay < 1 ? 2 : 1)}/day` : "none done yet";
+  const finish = p.finishBy ? ` · finishes ${shortDate(p.finishBy)}` : "";
+  const verdict = p.onPace
+    ? `on pace for ${shortDate(p.due)}`
+    : p.neededToday > 0
+      ? `do ${p.neededToday} today to finish by ${shortDate(p.due)}`
+      : `off pace for ${shortDate(p.due)}`;
+  return `${rate}${finish} · ${verdict}`;
 }
 
 // Tag picker choices: all tags plus the task's own. 2Do can leave a task's tag out of list_tags,
