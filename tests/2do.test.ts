@@ -20,6 +20,7 @@ import {
   repeatValues,
   saveTask,
   scopeArgs,
+  startsLater,
   sortByCompletionDateDesc,
   sortByStartThenDue,
   tagOptions,
@@ -606,15 +607,19 @@ describe("clearCancelMark", () => {
 
 describe("scopeArgs", () => {
   it("maps dropdown values to query_tasks targets", () => {
-    expect(scopeArgs("focus:today")).toEqual({ focus: "today", include_completed: false });
-    expect(scopeArgs("focus:done")).toEqual({ focus: "done", include_completed: true });
-    expect(scopeArgs("list:abc")).toEqual({ list_id: "abc", include_completed: false });
-    expect(scopeArgs("smart-list:xyz")).toEqual({ smart_list_id: "xyz", include_completed: false });
+    expect(scopeArgs("focus:today")).toEqual({ focus: "today", include_completed: false, paused_filter: "hide" });
+    expect(scopeArgs("focus:done")).toEqual({ focus: "done", include_completed: true, paused_filter: "hide" });
+    expect(scopeArgs("list:abc")).toEqual({ list_id: "abc", include_completed: false, paused_filter: "hide" });
+    expect(scopeArgs("smart-list:xyz")).toEqual({
+      smart_list_id: "xyz",
+      include_completed: false,
+      paused_filter: "hide",
+    });
   });
 
   it("maps Now and Later Today to Today's focus", () => {
-    expect(scopeArgs("focus:now")).toEqual({ focus: "today", include_completed: false });
-    expect(scopeArgs("focus:later-today")).toEqual({ focus: "today", include_completed: false });
+    expect(scopeArgs("focus:now")).toEqual({ focus: "today", include_completed: false, paused_filter: "hide" });
+    expect(scopeArgs("focus:later-today")).toEqual({ focus: "today", include_completed: false, paused_filter: "hide" });
   });
 
   it("maps Tomorrow to an all-focus start window for local tomorrow", () => {
@@ -622,6 +627,7 @@ describe("scopeArgs", () => {
     expect(scopeArgs("focus:tomorrow")).toEqual({
       focus: "all",
       include_completed: false,
+      paused_filter: "hide",
       start_on_or_after: day,
       start_on_or_before: day,
     });
@@ -631,6 +637,7 @@ describe("scopeArgs", () => {
     expect(scopeArgs("focus:deadlines")).toEqual({
       focus: "all",
       include_completed: false,
+      paused_filter: "hide",
       due_on_or_before: "9999-12-31",
     });
     expect(scopeArgs("paused-tag:someday")).toEqual({
@@ -638,6 +645,18 @@ describe("scopeArgs", () => {
       include_completed: false,
       paused_filter: "only",
     });
+  });
+});
+
+describe("startsLater", () => {
+  it("is true for a start after today or a start time still ahead today", () => {
+    const now = new Date(2026, 10, 28, 15, 0);
+    expect(startsLater({ start_date: "2026-11-29" } as Task, now)).toBe(true);
+    expect(startsLater({ start_date: "2026-11-28", start_time: "17:00" } as Task, now)).toBe(true);
+    expect(startsLater({ start_date: "2026-11-28", start_time: "10:00" } as Task, now)).toBe(false);
+    expect(startsLater({ start_date: "2026-11-28" } as Task, now)).toBe(false);
+    expect(startsLater({ start_date: "2026-11-01", start_time: "17:00" } as Task, now)).toBe(false);
+    expect(startsLater({} as Task, now)).toBe(false);
   });
 });
 

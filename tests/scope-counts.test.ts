@@ -66,10 +66,25 @@ describe("mapPool", () => {
 });
 
 describe("countScope", () => {
-  it("reads total_count with limit 1 so the display cap does not apply", async () => {
-    runAppleScript.mockResolvedValue(JSON.stringify({ tasks: [], item_count: 0, total_count: 42 }));
-    await expect(countScope("focus:today")).resolves.toBe(42);
-    expect(sent()).toEqual([["query_tasks", { focus: "today", include_completed: false, limit: 1 }]]);
+  it("reads total_count with limit 1, minus tasks starting later", async () => {
+    const todays = [
+      task({ task_id: "started", start_date: "2026-11-28", start_time: "10:00" }),
+      task({ task_id: "ahead", start_date: "2026-11-28", start_time: "17:00" }),
+    ];
+    runAppleScript
+      .mockResolvedValueOnce(JSON.stringify({ tasks: [], item_count: 0, total_count: 42 }))
+      .mockResolvedValueOnce(JSON.stringify({ tasks: todays, item_count: 2, total_count: 2 }))
+      .mockResolvedValueOnce(JSON.stringify({ tasks: [], item_count: 0, total_count: 2 }));
+    await expect(countScope("focus:all", new Date(2026, 10, 28, 15, 0))).resolves.toBe(39);
+    const args = { focus: "all", include_completed: false, paused_filter: "hide" };
+    expect(sent()).toEqual([
+      ["query_tasks", { ...args, limit: 1 }],
+      [
+        "query_tasks",
+        { ...args, start_on_or_after: "2026-11-28", start_on_or_before: "2026-11-28", limit: 200, offset: 0 },
+      ],
+      ["query_tasks", { ...args, start_on_or_after: "2026-11-29", limit: 1 }],
+    ]);
   });
 
   it("counts Done with include_completed", async () => {
@@ -106,8 +121,8 @@ describe("countNowAndLaterToday", () => {
       nextStart: new Date("2026-11-06T17:00"),
     });
     expect(sent()).toEqual([
-      ["query_tasks", { focus: "today", include_completed: false, limit: 200, offset: 0 }],
-      ["query_tasks", { focus: "today", include_completed: false, limit: 200, offset: 2 }],
+      ["query_tasks", { focus: "today", include_completed: false, paused_filter: "hide", limit: 200, offset: 0 }],
+      ["query_tasks", { focus: "today", include_completed: false, paused_filter: "hide", limit: 200, offset: 2 }],
     ]);
   });
 });
@@ -166,13 +181,30 @@ describe("collectMatchingTasks", () => {
 });
 
 describe("loadScopeTasks", () => {
-  it("loads a direct scope with one capped query", async () => {
-    runAppleScript.mockResolvedValue(
-      JSON.stringify({ tasks: [task({ task_id: "t1" })], item_count: 1, total_count: 1 }),
-    );
-    await expect(loadScopeTasks("focus:starred")).resolves.toEqual([expect.objectContaining({ task_id: "t1" })]);
-    expect(sent()[0][1]).toMatchObject({ focus: "starred", include_completed: false, limit: 200 });
+  const now = new Date(2026, 10, 28, 9, 0);
+  const tags = [{ tag_id: "someday", title: "Someday" }];
+  const tasks = [
+    task({ task_id: "t1", tags }),
+    task({ task_id: "tonight", start_date: "2026-11-28", start_time: "20:00", tags }),
+    task({ task_id: "later", start_date: "2026-11-29", tags }),
+  ];
+  const page = JSON.stringify({ tasks, item_count: 2, total_count: 2 });
+
+  it("hides tasks that start later, including later today", async () => {
+    runAppleScript.mockResolvedValue(page);
+    const shown = await loadScopeTasks("focus:starred", now);
+    expect(shown.map((t) => t.task_id)).toEqual(["t1"]);
+    expect(sent()[0][1]).toMatchObject({ focus: "starred", include_completed: false, paused_filter: "hide" });
   });
+
+  it.each(["focus:tomorrow", "focus:scheduled", "focus:deadlines", "focus:done", "paused-tag:someday"])(
+    "keeps future starts in %s",
+    async (scope) => {
+      runAppleScript.mockResolvedValue(page);
+      const shown = await loadScopeTasks(scope, now);
+      expect(shown.map((t) => t.task_id)).toEqual(["t1", "tonight", "later"]);
+    },
+  );
 });
 
 describe("loadScopeCounts", () => {
@@ -199,6 +231,7 @@ describe("loadScopeCounts", () => {
           total_count: 1,
         });
       }
+      if (args.start_on_or_after) return JSON.stringify({ tasks: [], item_count: 0, total_count: 1 });
       return JSON.stringify({ tasks: [], item_count: 0, total_count: args.focus === "starred" ? 5 : 9 });
     });
     const { counts, nextStart } = await loadScopeCounts([
@@ -208,11 +241,11 @@ describe("loadScopeCounts", () => {
       "paused-tag:someday",
       "list:inbox",
     ]);
-    expect(counts["focus:starred"]).toBe(5);
+    expect(counts["focus:starred"]).toBe(4);
     expect(counts["focus:now"]).toBe(1);
     expect(counts["focus:later-today"]).toBe(1);
     expect(counts["paused-tag:someday"]).toBe(1);
-    expect(counts["list:inbox"]).toBe(9);
+    expect(counts["list:inbox"]).toBe(8);
     expect(nextStart).toEqual(new Date("2026-11-06T23:00"));
   });
 
@@ -220,7 +253,7 @@ describe("loadScopeCounts", () => {
     runAppleScript.mockImplementation(async (_script: string, [, json]: string[]) => {
       const args = JSON.parse(json);
       if (args.focus === "starred") throw new Error("boom");
-      return JSON.stringify({ tasks: [], item_count: 0, total_count: 3 });
+      return JSON.stringify({ tasks: [], item_count: 0, total_count: args.start_on_or_after ? 0 : 3 });
     });
     const { counts } = await loadScopeCounts(["focus:starred", "focus:all"]);
     expect(counts["focus:starred"]).toBeUndefined();
