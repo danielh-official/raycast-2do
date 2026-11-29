@@ -321,6 +321,7 @@ export type Pace = {
   finishBy?: string; // local yyyy-MM-dd at that rate; undefined until an item is done
   onPace: boolean; // finishBy lands on or before the due date
   neededToday: number; // more items to check off today to stay on track for the due date
+  aheadDays: number; // whole days you could skip entirely and still finish by the due date at this rate
   due: string;
 };
 
@@ -349,18 +350,30 @@ export function projectPace(parent: Task, items: Task[], now = new Date()): Pace
   ).length;
   const daysLeft = dayNumber(due) - dayNumber(today) + 1;
   const quota = daysLeft > 0 ? Math.ceil((left + doneToday) / daysLeft) : left + doneToday;
-  return { perDay, finishBy, onPace: !!finishBy && finishBy <= due, neededToday: Math.max(0, quota - doneToday), due };
+  const aheadDays = finishBy && finishBy <= due ? dayNumber(due) - dayNumber(finishBy) : 0;
+  return {
+    perDay,
+    finishBy,
+    onPace: !!finishBy && finishBy <= due,
+    neededToday: Math.max(0, quota - doneToday),
+    aheadDays,
+    due,
+  };
 }
 
 const shortDate = (date: string) =>
   new Date(`${date}T00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+
+export const daysLabel = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 
 // "1.2/day · finishes Dec 4 · on pace for Dec 6", or the catch-up count when off pace.
 export function paceSummary(p: Pace) {
   const rate = p.perDay > 0 ? `${+p.perDay.toFixed(p.perDay < 1 ? 2 : 1)}/day` : "none done yet";
   const finish = p.finishBy ? ` · finishes ${shortDate(p.finishBy)}` : "";
   const verdict = p.onPace
-    ? `on pace for ${shortDate(p.due)}`
+    ? p.aheadDays > 0
+      ? `ahead by ${daysLabel(p.aheadDays)} of ${shortDate(p.due)}`
+      : `on pace for ${shortDate(p.due)}`
     : p.neededToday > 0
       ? `do ${p.neededToday} today to finish by ${shortDate(p.due)}`
       : `off pace for ${shortDate(p.due)}`;
