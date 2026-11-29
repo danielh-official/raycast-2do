@@ -66,12 +66,15 @@ export default function Command() {
   });
 
   // When a Later Today start time arrives, the task joins Now and every scope that hides future starts.
+  // Local midnight does the same for tasks starting tomorrow, even with no Later Today start pending.
   const nextStart = counts.data?.nextStart;
   const revalidateCounts = counts.revalidate;
   const revalidateTasks = tasks.revalidate;
+  const [dayTick, setDayTick] = useState(0);
   useEffect(() => {
-    if (!nextStart) return;
-    const ms = nextStart.getTime() - Date.now();
+    const now = new Date();
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const ms = Math.min(nextStart?.getTime() ?? Infinity, midnight.getTime()) - now.getTime();
     const refresh = () => {
       void revalidateCounts();
       if (scope) void revalidateTasks();
@@ -80,9 +83,12 @@ export default function Command() {
       refresh();
       return;
     }
-    const id = setTimeout(refresh, ms);
+    const id = setTimeout(() => {
+      refresh();
+      setDayTick((n) => n + 1); // Re-arm for the next boundary, since nextStart may not change.
+    }, ms);
     return () => clearTimeout(id);
-  }, [nextStart, scope, revalidateCounts, revalidateTasks]);
+  }, [nextStart, scope, dayTick, revalidateCounts, revalidateTasks]);
 
   const [refreshEpoch, setRefreshEpoch] = useState(0);
 
