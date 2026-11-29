@@ -85,6 +85,16 @@ function dateAccessories(task: Task) {
   ];
 }
 
+// The project or checklist an item is in. Rows outside Show Items don't know it, so it's fetched
+// (and cached per parent); `parent` is already known inside Show Items.
+function useContainer(task: Task, parent?: Task) {
+  return useCachedPromise(
+    (id: string) => twoDo<{ task: Task }>("get_task", { task_id: id }).then((r) => r.task),
+    [task.parent_task_id ?? ""],
+    { execute: !!task.parent_task_id && !parent },
+  );
+}
+
 // The ⌘L action for each 2Do action type.
 const RUN_ACTION: Record<string, { title: string; icon: Icon }> = {
   url: { title: "Open Link", icon: Icon.Link },
@@ -117,6 +127,8 @@ export function TaskItem({
     [t.task_id],
     { execute: isParent && !t.completed },
   );
+  // Outside Show Items, an item shows its project or checklist after its list.
+  const container = useContainer(t, parent);
   const itemsDone = items.data?.filter((i) => i.completed).length ?? 0;
   const pace = items.data ? projectPace(t, items.data) : undefined;
   // Ring: green on pace (or no due date), orange off pace, gray before any item is done.
@@ -243,7 +255,7 @@ export function TaskItem({
   return (
     <List.Item
       title={t.title}
-      subtitle={t.list_title}
+      subtitle={container.data ? `${t.list_title} > ${container.data.title}` : t.list_title}
       keywords={[t.notes, ...t.tags.map((tag) => tag.title), ...links, ...(t.action.value ? [t.action.value] : [])]}
       icon={
         isCancelled(t, prefs)
@@ -255,6 +267,14 @@ export function TaskItem({
               : Icon.Circle
       }
       accessories={[
+        ...(container.data && container.data.task_type !== "normal"
+          ? [
+              {
+                icon: PARENT_ICONS[container.data.task_type],
+                tooltip: `In ${container.data.task_type === "project" ? "project" : "checklist"}: ${container.data.title}`,
+              },
+            ]
+          : []),
         ...(isParent && !t.completed && items.data?.length
           ? [
               {
