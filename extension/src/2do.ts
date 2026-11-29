@@ -21,6 +21,8 @@ export type Task = {
   due_time?: string;
   tags: Tag[];
   task_type: "normal" | "project" | "checklist";
+  // Set when the task is an item of a project or checklist.
+  parent_task_id?: string;
   recurrence?: RawRecurrence | null;
   action: { type: string; value?: string };
   presentation: {
