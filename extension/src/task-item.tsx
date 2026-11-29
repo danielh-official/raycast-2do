@@ -95,6 +95,14 @@ function useContainer(task: Task, parent?: Task) {
   );
 }
 
+// Edit form for an item opened outside Show Items. It waits for the parent: saving with the field
+// wrongly on None would move the item out of its project or checklist.
+function EditTask({ task, parent, onSaved }: { task: Task; parent?: Task; onSaved: () => void }) {
+  const container = useContainer(task, parent);
+  if (!container.data && container.isLoading) return <Form isLoading />;
+  return <TaskForm task={task} parent={parent ?? container.data} onSaved={onSaved} />;
+}
+
 // The ⌘L action for each 2Do action type.
 const RUN_ACTION: Record<string, { title: string; icon: Icon }> = {
   url: { title: "Open Link", icon: Icon.Link },
@@ -298,7 +306,7 @@ export function TaskItem({
           <Action.Push
             title="Edit Task"
             icon={Icon.Pencil}
-            target={<TaskForm task={t} parent={parent} onSaved={onChange} />}
+            target={<EditTask task={t} parent={parent} onSaved={onChange} />}
           />
           {isParent && !t.completed ? (
             <ActionPanel.Submenu
