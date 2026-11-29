@@ -1,4 +1,4 @@
-import { hasStarted, scopeArgs, startsLater, Task, toDate, twoDo, ymd, ymdTomorrow } from "./2do";
+import { hasStarted, scopeArgs, startsLater, Task, toDate, twoDo } from "./2do";
 
 type QueryPage = { tasks: Task[]; item_count: number; total_count: number };
 
@@ -81,18 +81,17 @@ async function totalCount(args: object): Promise<number> {
   return total_count;
 }
 
-// Most scopes: limit 1 and read total_count so the 200-task display cap does not apply.
-// Future starts come off: a count from tomorrow on, plus a walk of today's starts for times still ahead.
+// Scopes that keep future starts: limit 1 and read total_count, so the 200-task display cap does not apply.
+// Scopes that hide them: one walk counting the tasks that haven't been told to wait. Subtracting
+// separate queries could disagree, since 2Do changes between them.
 export async function countScope(scope: string, now = new Date()): Promise<number> {
   const args = scopeArgs(scope);
-  const total = await totalCount(args);
-  if (!hidesFutureStarts(scope)) return total;
-  const today = ymd(now);
-  let laterToday = 0;
-  await forEachTask({ ...args, start_on_or_after: today, start_on_or_before: today }, (task) => {
-    if (startsLater(task, now)) laterToday++;
+  if (!hidesFutureStarts(scope)) return totalCount(args);
+  let count = 0;
+  await forEachTask(args, (task) => {
+    if (!startsLater(task, now)) count++;
   });
-  return total - laterToday - (await totalCount({ ...args, start_on_or_after: ymdTomorrow(now) }));
+  return count;
 }
 
 // Now / Later Today share Today's query; totals need hasStarted over the full Today set.
