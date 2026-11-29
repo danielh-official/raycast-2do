@@ -21,6 +21,7 @@ import {
   cancelTask,
   clearCancelMark,
   completeParent,
+  daysLabel,
   inCancelList,
   isCancelled,
   isRepeating,
@@ -289,6 +290,14 @@ export function TaskItem({
                 icon: getProgressIcon(itemsDone / items.data.length, ringColor),
                 text: `${itemsDone}/${items.data.length}`,
                 tooltip: `${itemsDone} of ${items.data.length} items done${pace ? ` · ${paceSummary(pace)}` : ""}`,
+              },
+            ]
+          : []),
+        ...(pace && pace.aheadDays > 0
+          ? [
+              {
+                tag: { value: `ahead by ${daysLabel(pace.aheadDays)}`, color: Color.Green },
+                tooltip: paceSummary(pace),
               },
             ]
           : []),
