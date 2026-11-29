@@ -1,6 +1,6 @@
 import { Action, ActionPanel, Icon, Keyboard, List } from "@raycast/api";
 import { useCachedPromise } from "@raycast/utils";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   deadlineSections,
   List as TwoDoList,
@@ -71,22 +71,30 @@ export default function Command() {
   const revalidateCounts = counts.revalidate;
   const revalidateTasks = tasks.revalidate;
   const [dayTick, setDayTick] = useState(0);
+  const refreshedStart = useRef<number | undefined>(undefined);
   useEffect(() => {
     const now = new Date();
-    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-    const ms = Math.min(nextStart?.getTime() ?? Infinity, midnight.getTime()) - now.getTime();
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+    const start = nextStart?.getTime();
     const refresh = () => {
       void revalidateCounts();
       if (scope) void revalidateTasks();
     };
-    if (ms <= 0) {
+    // A start that has already passed refreshes once, then stays out of the next boundary so
+    // midnight is still armed while the counts reload.
+    if (start !== undefined && start <= now.getTime() && refreshedStart.current !== start) {
+      refreshedStart.current = start;
       refresh();
-      return;
     }
-    const id = setTimeout(() => {
-      refresh();
-      setDayTick((n) => n + 1); // Re-arm for the next boundary, since nextStart may not change.
-    }, ms);
+    const upcoming = start !== undefined && start > now.getTime() ? start : Infinity;
+    const id = setTimeout(
+      () => {
+        if (upcoming !== Infinity) refreshedStart.current = upcoming;
+        refresh();
+        setDayTick((n) => n + 1); // Re-arm for the next boundary, since nextStart may not change.
+      },
+      Math.min(upcoming, midnight) - now.getTime(),
+    );
     return () => clearTimeout(id);
   }, [nextStart, scope, dayTick, revalidateCounts, revalidateTasks]);
 
