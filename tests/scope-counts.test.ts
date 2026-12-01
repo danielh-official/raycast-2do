@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   collectMatchingTasks,
-  countNowAndLaterToday,
+  countLaterToday,
   countPausedTags,
   countScope,
   loadScopeCounts,
@@ -118,8 +118,8 @@ describe("countScope", () => {
   });
 });
 
-describe("countNowAndLaterToday", () => {
-  it("splits Today's full set with hasStarted, paging past the display limit", async () => {
+describe("countLaterToday", () => {
+  it("counts not-yet-started tasks from Today's full set, paging past the display limit", async () => {
     const at = new Date(2026, 10, 6, 15, 0);
     runAppleScript
       .mockResolvedValueOnce(
@@ -147,8 +147,7 @@ describe("countNowAndLaterToday", () => {
           total_count: 3,
         }),
       );
-    await expect(countNowAndLaterToday(at)).resolves.toEqual({
-      now: 2,
+    await expect(countLaterToday(at)).resolves.toEqual({
       later: 1,
       nextStart: new Date("2026-11-06T17:00"),
     });
@@ -297,7 +296,7 @@ describe("loadScopeTasks", () => {
 });
 
 describe("loadScopeCounts", () => {
-  it("loads simple scopes, Today split, and paused tags together", async () => {
+  it("loads simple scopes, Later Today, and paused tags together", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 10, 6, 15, 0));
     runAppleScript.mockImplementation(
@@ -350,13 +349,13 @@ describe("loadScopeCounts", () => {
     );
     const { counts, nextStart } = await loadScopeCounts([
       "focus:starred",
-      "focus:now",
+      "focus:today",
       "focus:later-today",
       "paused-tag:someday",
       "list:inbox",
     ]);
     expect(counts["focus:starred"]).toBe(4);
-    expect(counts["focus:now"]).toBe(1);
+    expect(counts["focus:today"]).toBe(1);
     expect(counts["focus:later-today"]).toBe(1);
     expect(counts["paused-tag:someday"]).toBe(1);
     expect(counts["list:inbox"]).toBe(8);

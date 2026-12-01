@@ -617,8 +617,7 @@ describe("scopeArgs", () => {
     });
   });
 
-  it("maps Now and Later Today to Today's focus", () => {
-    expect(scopeArgs("focus:now")).toEqual({ focus: "today", include_completed: false, paused_filter: "hide" });
+  it("maps Later Today to Today's focus", () => {
     expect(scopeArgs("focus:later-today")).toEqual({ focus: "today", include_completed: false, paused_filter: "hide" });
   });
 
