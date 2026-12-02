@@ -964,6 +964,8 @@ describe("projectPace", () => {
       onPace: true,
       neededToday: 1,
       aheadDays: 3,
+      left: 4,
+      overdue: false,
       due: "2026-12-04",
     });
   });
@@ -997,7 +999,7 @@ describe("projectPace", () => {
     expect(projectPace(parent, items(3, 19, 2), now)?.neededToday).toBe(1);
   });
 
-  it("needs everything left once past due, and has no finish date with nothing done", () => {
+  it("marks overdue parents without a catch-up quota, and has no finish date with nothing done", () => {
     const pace = projectPace(
       { ...parent, due_date: "2026-11-27" },
       items(0, 4),
@@ -1007,8 +1009,11 @@ describe("projectPace", () => {
       perDay: 0,
       finishBy: undefined,
       onPace: false,
-      neededToday: 4,
+      neededToday: 0,
+      left: 4,
+      overdue: true,
     });
+    expect(paceSummary(pace!)).toContain("4 remaining · overdue since ");
   });
 
   it("falls back to the creation date and skips undated or finished parents", () => {
