@@ -9,7 +9,7 @@
 
 ## Next
 
-No feature work is queued. Frozen ideas stay outside the release queue.
+Menu Bar is the only queued release (see Releases). Frozen ideas stay outside the release queue.
 
 ## Implemented on main
 
@@ -150,7 +150,7 @@ Keep unrelated cleanup out of feature PRs; apply these patterns to new code wher
 
 ### In progress and order
 
-Nothing is in progress.
+1. **Menu Bar:** Show Today in Menu Bar command (Today (Now) count or next task title, Complete Task and Open in 2Do per task, skips refresh while 2Do is closed).
 
 No scoped-command, goal, or journal release is currently planned.
 
