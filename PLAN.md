@@ -9,7 +9,7 @@
 
 ## Next
 
-Menu Bar is the only queued release (see Releases). Frozen ideas stay outside the release queue.
+No feature work is queued. Frozen ideas stay outside the release queue.
 
 ## Implemented on main
 
@@ -147,10 +147,11 @@ Keep unrelated cleanup out of feature PRs; apply these patterns to new code wher
 - **Cancel Task** (2026-11-30, [raycast/extensions#34061](https://github.com/raycast/extensions/pull/34061)): ⇧⌘D with preferences, repeating-occurrence handling, cancelled ✕, Mark as Not Done undo, and cancel remaining parent items.
 - **View Tasks Scope Filtering** (2026-12-02, [raycast/extensions#34229](https://github.com/raycast/extensions/pull/34229)): scopes hide paused and not-yet-started tasks, Today (Now), Deadlines (Not Later), refresh at midnight and start times.
 - **Project and Checklist Pace** (2026-12-02, [raycast/extensions#34282](https://github.com/raycast/extensions/pull/34282)): pace-colored rings, projected finish, ahead-by tag, parent shown after list, parent kept when editing.
+- **Menu Bar** ([raycast/extensions#35498](https://github.com/raycast/extensions/pull/35498), in review): Show Today in Menu Bar with Today (Now) tasks, Complete/Open in 2Do, jumps to views, lists and smart lists by group.
 
 ### In progress and order
 
-1. **Menu Bar:** Show Today in Menu Bar command (Today (Now) count or next task title, Complete Task and Open in 2Do per task, skips refresh while 2Do is closed).
+Nothing is in progress.
 
 No scoped-command, goal, or journal release is currently planned.
 
