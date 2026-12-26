@@ -152,6 +152,7 @@ Checked against 2Do 2026.4.3, including scratch-task verification in November 20
 - Repeating completion retains the open task, advances its dates, and creates a completed copy. Both retain notes/tags.
 - Project/checklist items do not appear in `query_tasks`; use `list_subtasks` (`{ item_count, tasks }`). Completing a parent completes its open items by default.
 - `query_tasks` accepts only one target identifier, so combining a scope with a list/smart list may require local filtering or separate membership queries.
+- A list excluded from All, Today, or Done in 2Do is missing from that `focus`, and from Tomorrow, Deadlines, and Paused, which filter All. `list_lists` doesn't report the exclusion; `focus_enabled` is the list's Focus Filter, not this.
 - Notes are plain text. Any future notes-editing action must re-read the task before writing, preserving edits made since the UI loaded.
 
 ## Housekeeping and development support

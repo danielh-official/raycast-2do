@@ -90,7 +90,8 @@ describe("get-tasks", () => {
     const result = await getTasks({});
     expect(result.tasks).toEqual([{ taskId: "t1", title: "Buy milk", list: "Inbox" }]);
     expect(result.truncated).toBe(false);
-    expect(result.notIncluded).toHaveLength(3);
+    expect(result.count).toBe(1);
+    expect(result.notIncluded).toHaveLength(4);
     expect(sent("query_tasks")[0]).toMatchObject({ focus: "all", include_completed: false, paused_filter: "hide" });
   });
 
@@ -116,6 +117,17 @@ describe("get-tasks", () => {
     const result = await getTasks({});
     expect(result.truncated).toBe(true);
     expect(result.tasks).toHaveLength(200);
+  });
+
+  it("warns about lists excluded from the view it reads", async () => {
+    reply({ query_tasks: page([]) });
+    const warning = async (scope: string) =>
+      (await getTasks({ scope })).notIncluded?.find((n) => n.includes("excluded from"));
+    for (const scope of ["focus:all", "focus:tomorrow", "focus:deadlines", "paused-tag:x"])
+      expect(await warning(scope)).toContain("from All");
+    expect(await warning("focus:later-today")).toContain("from Today");
+    expect(await warning("focus:done")).toContain("from Done");
+    for (const scope of ["focus:starred", "list:a", "smart-list:s"]) expect(await warning(scope)).toBeUndefined();
   });
 
   it("asks for the latest completions first", async () => {

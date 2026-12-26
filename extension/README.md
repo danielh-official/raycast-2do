@@ -66,7 +66,7 @@ Mention **@2do** in Raycast AI to ask about your tasks or add new ones in your o
 - "Pay rent on the first Monday of every month, tagged Bills"
 - "Create a project for the Lisbon trip with items for flights, hotel, and travel insurance"
 
-AI can read and create tasks, projects, and checklists. It can't change, complete, or delete existing ones. Tasks with a paused tag are left out unless you ask for that tag, and the items inside a project or checklist are looked up when you ask about it.
+AI can read and create tasks, projects, and checklists. It can't change, complete, or delete existing ones. As in View Tasks, a list you've excluded from All, Today, or Done in 2Do is left out of that view; ask about the list by name to see its tasks. Tasks with a paused tag are left out unless you ask for that tag, and the items inside a project or checklist are looked up when you ask about it.
 
 The tasks AI reads, including their titles and notes, are sent to the AI model you use in Raycast.
 

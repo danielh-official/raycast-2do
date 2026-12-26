@@ -46,6 +46,14 @@ function sortArgs(scope: string) {
   if (scope.startsWith("focus:deadlines")) return { sort: { field: "due_date", direction: "ascending" } };
 }
 
+// 2Do lets each list be excluded from All, Today, and Done, but doesn't report which ones are, so
+// this can only warn. Tomorrow, Deadlines, and paused tags are All with a filter (see scopeArgs).
+function excludedLists(scope: string) {
+  if (["focus:starred", "focus:scheduled"].includes(scope) || /^(list|smart-list):/.test(scope)) return [];
+  const view = scope === "focus:done" ? "Done" : ["focus:today", "focus:later-today"].includes(scope) ? "Today" : "All";
+  return [`tasks in any list the user excluded from ${view} in 2Do (use that list's own scope to see them)`];
+}
+
 function matchesSearch(task: Task, search?: string) {
   const text = search?.trim().toLowerCase();
   return (
@@ -62,7 +70,8 @@ export default async function (input: Input) {
       task_id: input.parentTaskId,
       paused_filter: "include",
     });
-    return { tasks: tasks.filter((t) => matchesSearch(t, input.search)).map(taskSummary), truncated: false };
+    const items = tasks.filter((t) => matchesSearch(t, input.search)).map(taskSummary);
+    return { count: items.length, tasks: items, truncated: false };
   }
 
   const scope = input.scope || "focus:all";
@@ -75,10 +84,13 @@ export default async function (input: Input) {
     DISPLAY_LIMIT + 1,
   );
   const paused = scope.startsWith("paused-tag:");
+  const tasks = found.slice(0, DISPLAY_LIMIT).map(taskSummary);
   return {
-    tasks: found.slice(0, DISPLAY_LIMIT).map(taskSummary),
+    count: tasks.length,
+    tasks,
     truncated: found.length > DISPLAY_LIMIT,
     notIncluded: [
+      ...excludedLists(scope),
       "items inside projects and checklists",
       ...(paused ? [] : ["tasks with a paused tag"]),
       ...(hidesFutureStarts(scope) ? ["tasks that start later"] : []),
