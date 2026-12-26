@@ -38,7 +38,10 @@ type Input = {
     /** The full URL, phone number, email address, place, or search terms. */
     value: string;
   };
-  /** Only set this when the user asks for a repeating task. It starts today if it has no start or due date. */
+  /**
+   * Only set this when the user asks for a repeating task. It starts today if it has no start or due date,
+   * so for a repeat on certain days, also set `startDate` to the first matching day.
+   */
   repeat?: {
     /** Use "custom" with `interval` and `unit` for rules like every 3 days. */
     frequency: "daily" | "weekdays" | "weekly" | "monthly" | "yearly" | "custom";
