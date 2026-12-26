@@ -13,16 +13,17 @@ Raycast AI support, as three releases in this order. Frozen ideas stay outside t
 
 ### AI Tools: Read and Create
 
-- [ ] `get-tasks`: tasks by scope, list, or smart list, and the items of a project or checklist (`list_subtasks`).
+- [x] `get-tasks`: tasks by scope, list, or smart list, and the items of a project or checklist (`list_subtasks`).
   - Report when results are cut off at the 200-task limit, and that paused and not-yet-started tasks are hidden, so AI doesn't claim full coverage.
   - 2Do's search finds nothing without a list; searching all tasks means paging and filtering locally.
-- [ ] `get-lists-and-tags`: lists, smart lists, and tags with the IDs other tools take.
-- [ ] `create-task`: everything `saveTask` can create, including repeats, actions, new tags, projects, checklists, and their items.
+- [x] `get-lists-and-tags`: lists, smart lists, and tags with the IDs other tools take.
+- [x] `create-task`: everything `saveTask` can create, including repeats, actions, new tags, projects, checklists, and their items.
   - `saveTask` must return the new task's ID, so items can be added to a new project.
   - There is no batch create: AI calls the tool once per task.
-- [ ] Dates are local `yyyy-MM-dd` with optional `HH:mm`; say so in the input descriptions.
-- [ ] `ai.yaml` with short instructions and about five evals, which double as suggested prompts.
-- [ ] Tests, CHANGELOG, and README, including that task titles and notes are sent to the AI model.
+- [x] Dates are local `yyyy-MM-dd` with optional `HH:mm`; say so in the input descriptions.
+- [x] `ai.yaml` with short instructions and about five evals, which double as suggested prompts.
+- [x] Tests, CHANGELOG, and README, including that task titles and notes are sent to the AI model.
+- [ ] Before publishing: run `npx ray evals`, and try the tools against real 2Do in `npm run dev`.
 
 ### AI Tools: Change Tasks
 
@@ -143,7 +144,7 @@ No separate delete tool for now.
 Checked against 2Do 2026.4.3, including scratch-task verification in November 2026.
 
 - A task action has `type: "none"` or a supported type with a non-empty `value`. None must have no value.
-- There is no batch create; bulk creation requires sequential `create_task` calls.
+- There is no batch create; bulk creation requires sequential `create_task` calls. 2Do's docs list a `subtasks` argument (1–100 items) for creating a parent with its items; not tested or used.
 - 2Do's cancellation convention is a completed task with a Cancelled tag.
 - `tag_update` requires `tag_ids`. Only `set` accepts `tag_names` and creates missing names; `append`/`remove` reject names. There is no tag creation/deletion command.
 - Do not use shell calls or placeholder tasks to create tags. The old experimental `ensureTag` approach was removed.
@@ -185,9 +186,9 @@ Keep unrelated cleanup out of feature PRs; apply these patterns to new code wher
 
 ### In progress and order
 
-Nothing is in progress. Next, in order:
+In order:
 
-1. **AI Tools: Read and Create**
+1. **AI Tools: Read and Create** (in progress: built, not yet tried against real 2Do)
 2. **AI Tools: Change Tasks**
 3. **AI Pace and Mentions**
 
