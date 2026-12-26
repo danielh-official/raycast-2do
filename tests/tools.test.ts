@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Task } from "../extension/src/2do";
-import createTask from "../extension/src/tools/create-task";
+import createTask, { confirmation } from "../extension/src/tools/create-task";
 import getListsAndTags from "../extension/src/tools/get-lists-and-tags";
 import getTasks from "../extension/src/tools/get-tasks";
 
@@ -52,6 +52,10 @@ const sent = (name: string) =>
 
 beforeEach(() => {
   runAppleScript.mockReset();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("get-lists-and-tags", () => {
@@ -207,6 +211,26 @@ describe("create-task", () => {
     });
   });
 
+  it("starts an undated repeat on the first day that fits it", async () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 26, 15) }); // a Saturday
+    reply({ create_task: { task: task() } });
+    type Repeat = NonNullable<Parameters<typeof createTask>[0]["repeat"]>;
+    const cases: [Repeat, string][] = [
+      [{ frequency: "daily" }, "2026-12-26"],
+      [{ frequency: "weekdays" }, "2026-12-28"],
+      [{ frequency: "weekly" }, "2026-12-26"],
+      [{ frequency: "weekly", weekdays: ["saturday"] }, "2026-12-26"],
+      [{ frequency: "weekly", weekdays: ["sunday", "tuesday"] }, "2026-12-27"],
+      [{ frequency: "monthly", ordinal: 1, weekday: "monday" }, "2027-01-04"],
+      [{ frequency: "monthly", ordinal: -1, weekday: "thursday" }, "2026-12-31"],
+      [{ frequency: "monthly", ordinal: 5, weekday: "monday" }, "2027-03-29"],
+    ];
+    for (const [repeat] of cases) await createTask({ title: "x", listId: "in", repeat });
+    expect(sent("create_task").map((a) => a.start_date)).toEqual(cases.map(([, date]) => date));
+    await createTask({ title: "x", listId: "in", dueDate: "2027-01-01", repeat: { frequency: "weekdays" } });
+    expect(sent("create_task").at(-1)).not.toHaveProperty("start_date");
+  });
+
   it("adds an item to a project", async () => {
     reply({ get_task: { task: task({ task_type: "project" }) }, create_task: { task: task() } });
     await createTask({ title: "Flights", parentTaskId: "p1", dueDate: "2027-01-04" });
@@ -224,6 +248,40 @@ describe("create-task", () => {
     );
   });
 
+  it("confirms the title, destination, and details without creating anything", async () => {
+    reply({ list_lists: inbox, list_tags: { tags: [{ tag_id: "bills", title: "Bills" }] } });
+    await expect(
+      confirmation({
+        title: "Pay rent",
+        startDate: "2027-01-04",
+        tagIds: ["bills"],
+        newTags: ["bills", "Flat"],
+        action: { type: "url", value: "https://example.com" },
+        repeat: { frequency: "monthly", ordinal: 1, weekday: "monday" },
+      }),
+    ).resolves.toEqual({
+      message: 'Add the task "Pay rent" to the list "Inbox"?',
+      info: [
+        { name: "Start", value: "2027-01-04" },
+        { name: "Repeats", value: "Monthly on the 1st Mon" },
+        { name: "Tags", value: "Bills" },
+        { name: "New Tags", value: "Flat" },
+        { name: "Link", value: "https://example.com" },
+      ],
+    });
+    reply({ get_task: { task: task({ title: "Trip", task_type: "project" }) } });
+    await expect(confirmation({ title: "Flights", parentTaskId: "p1" })).resolves.toEqual({
+      message: 'Add the item "Flights" to the project "Trip"?',
+      info: [],
+    });
+    expect(sent("create_task")).toEqual([]);
+  });
+
+  it("refuses an unknown list instead of asking about it", async () => {
+    reply({ list_lists: inbox });
+    await expect(confirmation({ title: "x", listId: "nope" })).rejects.toThrow("No list with that listId");
+  });
+
   it("refuses bad input before asking 2Do", async () => {
     const bad: [Partial<Parameters<typeof createTask>[0]>, string][] = [
       [{ title: " " }, "title"],
@@ -238,8 +296,10 @@ describe("create-task", () => {
       [{ repeat: { frequency: "daily", endAfterCount: 100 } }, "count"],
       [{ repeat: { frequency: "daily", endAfterCount: 2, endDate: "2027-01-04" } }, "not both"],
     ];
-    for (const [input, message] of bad)
+    for (const [input, message] of bad) {
       await expect(createTask({ title: "x", ...input })).rejects.toThrow(message);
+      await expect(confirmation({ title: "x", ...input })).rejects.toThrow(message);
+    }
     expect(runAppleScript).not.toHaveBeenCalled();
   });
 });
