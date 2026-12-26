@@ -9,7 +9,41 @@
 
 ## Next
 
-No feature work is queued. Frozen ideas stay outside the release queue.
+Raycast AI support, as three releases in this order. Frozen ideas stay outside the release queue.
+
+### AI Tools: Read and Create
+
+- [ ] `get-tasks`: tasks by scope, list, or smart list, and the items of a project or checklist (`list_subtasks`).
+  - Report when results are cut off at the 200-task limit, and that paused and not-yet-started tasks are hidden, so AI doesn't claim full coverage.
+  - 2Do's search finds nothing without a list; searching all tasks means paging and filtering locally.
+- [ ] `get-lists-and-tags`: lists, smart lists, and tags with the IDs other tools take.
+- [ ] `create-task`: everything `saveTask` can create, including repeats, actions, new tags, projects, checklists, and their items.
+  - `saveTask` must return the new task's ID, so items can be added to a new project.
+  - There is no batch create: AI calls the tool once per task.
+- [ ] Dates are local `yyyy-MM-dd` with optional `HH:mm`; say so in the input descriptions.
+- [ ] `ai.yaml` with short instructions and about five evals, which double as suggested prompts.
+- [ ] Tests, CHANGELOG, and README, including that task titles and notes are sent to the AI model.
+
+### AI Tools: Change Tasks
+
+- [ ] `update-task`: reschedule, retag, move, and edit. Send only the changed fields; `saveTask` writes every field when editing, so a partial update through it could clear dates, notes, or tags.
+- [ ] `complete-task`: confirm when a project or checklist has open items.
+- [ ] `cancel-task`: reuse `cancelTask` and the Cancel Task preferences. Always confirm when the preference is Delete, and for a parent with open items when it would complete or delete them.
+- [ ] Evals, tests, README, and CHANGELOG.
+
+No separate delete tool for now.
+
+### AI Pace and Mentions
+
+- [ ] Return `projectPace` for projects and checklists from `get-tasks`, so AI can say which will miss their due dates and what to do today.
+- [ ] `@` mentions of lists and of projects/checklists in AI Chat (`AI mention search` tools).
+- [ ] Evals, tests, README, and CHANGELOG.
+
+### AI ideas not in a release
+
+- Bundled skills, such as a weekly review or daily planning: revisit once the tools ship.
+- `AI.ask` inside commands: skipped; it needs Raycast Pro, and the chat tools cover it.
+- Wrapping 2Do's own MCP server with `ai.mcp`: skipped; users would need its separate bundle, and it bypasses the Cancel Task preferences and pace.
 
 ## Implemented on main
 
@@ -147,11 +181,15 @@ Keep unrelated cleanup out of feature PRs; apply these patterns to new code wher
 - **Cancel Task** (2026-11-30, [raycast/extensions#34061](https://github.com/raycast/extensions/pull/34061)): ⇧⌘D with preferences, repeating-occurrence handling, cancelled ✕, Mark as Not Done undo, and cancel remaining parent items.
 - **View Tasks Scope Filtering** (2026-12-02, [raycast/extensions#34229](https://github.com/raycast/extensions/pull/34229)): scopes hide paused and not-yet-started tasks, Today (Now), Deadlines (Not Later), refresh at midnight and start times.
 - **Project and Checklist Pace** (2026-12-02, [raycast/extensions#34282](https://github.com/raycast/extensions/pull/34282)): pace-colored rings, projected finish, ahead-by tag, parent shown after list, parent kept when editing.
-- **Menu Bar** ([raycast/extensions#35498](https://github.com/raycast/extensions/pull/35498), in review): Show Today in Menu Bar with Today (Now) tasks, Complete/Open in 2Do, jumps to views, lists and smart lists by group.
+- **Menu Bar** (2026-12-19, [raycast/extensions#35498](https://github.com/raycast/extensions/pull/35498)): Show Today in Menu Bar with Today (Now) tasks, Complete/Open in 2Do, jumps to views, lists and smart lists by group.
 
 ### In progress and order
 
-Nothing is in progress.
+Nothing is in progress. Next, in order:
+
+1. **AI Tools: Read and Create**
+2. **AI Tools: Change Tasks**
+3. **AI Pace and Mentions**
 
 No scoped-command, goal, or journal release is currently planned.
 
