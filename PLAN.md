@@ -23,7 +23,7 @@ Raycast AI support, as three releases in this order. Frozen ideas stay outside t
 - [x] Dates are local `yyyy-MM-dd` with optional `HH:mm`; say so in the input descriptions.
 - [x] `ai.yaml` with short instructions and about five evals, which double as suggested prompts.
 - [x] Tests, CHANGELOG, and README, including that task titles and notes are sent to the AI model.
-- [ ] Before publishing: run `npx ray evals`, and try the tools against real 2Do in `npm run dev`.
+- [x] Before publishing: run `npx ray evals`, and try the tools against real 2Do in `npm run dev`.
 
 ### AI Tools: Change Tasks
 
@@ -189,7 +189,7 @@ Keep unrelated cleanup out of feature PRs; apply these patterns to new code wher
 
 In order:
 
-1. **AI Tools: Read and Create** (in progress: built, not yet tried against real 2Do)
+1. **AI Tools: Read and Create** (built and tried against real 2Do)
 2. **AI Tools: Change Tasks**
 3. **AI Pace and Mentions**
 
